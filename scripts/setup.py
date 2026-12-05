@@ -285,12 +285,18 @@ class Installer:
         print(f"Saved profile: {profile_file}")
 
     def dependencies(self):
-        for relative in ("pi/extensions/web-tools", "profiles/work/pi/extensions/rt-browser"):
-            if relative.startswith("profiles/work") and self.profile != "work":
+        claude_cli = "profiles/home/pi/extensions/pi-claude-cli"
+        for relative in ("pi/extensions/web-tools", claude_cli, "profiles/work/pi/extensions/rt-browser"):
+            parts = Path(relative).parts
+            if parts[0] == "profiles" and parts[1] != self.profile:
                 continue
             source = ROOT / relative
-            subprocess.run(["npm", "install", "--omit=dev", "--ignore-scripts", "--no-audit", "--no-fund",
-                            "--prefix", str(source)], check=True)
+            # Pi supplies its own peer packages. Do not install duplicate hosts.
+            command = ["npm", "ci" if relative == claude_cli else "install",
+                       "--omit=dev", "--ignore-scripts", "--no-audit", "--no-fund"]
+            if relative == claude_cli:
+                command.append("--legacy-peer-deps")
+            subprocess.run([*command, "--prefix", str(source)], check=True)
         tpm = self.home / ".tmux/plugins/tpm"
         if not tpm.is_dir():
             tpm.parent.mkdir(parents=True, exist_ok=True)

@@ -17,14 +17,15 @@ Install Pi, Bash, Python 3, and npm first. Run these commands from the **reposit
 ```
 
 The installer also configures the other apps in this repository; this is not a Pi-only
-install. It installs the shared web-tools runtime dependencies and, for work only, the
-RealTime browser dependencies. See the [repository README](../README.md) for prerequisites
-and the other applications it manages.
+install. It installs the shared web-tools runtime dependencies, plus pi-claude-cli for
+home only and the RealTime browser dependencies for work only. See the [repository README](../README.md)
+for prerequisites and the other applications it manages.
 
 Start Pi and sign in to the provider for your profile using `/login`:
 
-- **Home:** OpenAI Codex. Default model: `openai-codex/gpt-5.6-sol`, with Luna and Terra in
-  the model cycle.
+- **Home:** Claude subscription via Claude Code (`claude auth login`, not `/login`) plus
+  OpenAI Codex. Default model: `pi-claude-cli/claude-opus-5-5` at medium thinking, with
+  Codex `gpt-5.6-sol`, Luna, and Terra also in the model cycle.
 - **Work:** GitHub Copilot. Default model: `github-copilot/claude-opus-5.5`, with
   `github-copilot/gpt-6.1-sol` also in the model cycle.
 
@@ -37,7 +38,16 @@ the installer does not copy provider logins between machines.
 **Both:** web-tools, role-agents, skill toggle, fuzzy file finder, general Git
 instructions, `/commit`, and shared skills from `~/.agents/skills/`.
 
-**Home only:** ordinary Chrome DevTools MCP and the home model selections. No Yaak,
+**Home also: pi-claude-cli**, the home default provider. Run `claude auth login`, then
+restart Pi; it uses Claude Code's login, not Pi's `/login`. The extension is symlinked from
+`profiles/home/` with a pinned upstream dependency. Pi tells you when upstream has new
+commits (footer `claude-cli ↑N` plus a notification); `/pi-claude-cli-upstream`
+reviews and updates. See the [Claude provider guide](../profiles/home/pi/extensions/pi-claude-cli/README.md).
+
+**Home only:** pi-claude-cli, ordinary Chrome DevTools MCP, the home model selections, and
+Claude role models (`profiles/home/pi/agents/`): scout on Haiku 5.5/low and researcher on
+Haiku 5.5/medium to keep subscription usage low, worker on Opus 5.5/medium. Only their
+`model`/`thinking` lines may differ from the shared roles (a test enforces this). No Yaak,
 RealTime browser/worktree extensions, Git guard, database guard, RealTime database instructions,
 `rt-tickets`, or `/commit-rt`.
 

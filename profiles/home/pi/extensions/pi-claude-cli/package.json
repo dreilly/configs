@@ -1,0 +1,15 @@
+{
+  "name": "dotfiles-pi-claude-cli",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "pi": {
+    "extensions": [
+      "./node_modules/@saccolabs/pi-claude-cli/index.ts",
+      "./update-notifier.ts"
+    ]
+  },
+  "dependencies": {
+    "@saccolabs/pi-claude-cli": "https://codeload.github.com/dmmulroy/pi-claude-cli/tar.gz/b4102609d865b688cb2885e0c7dd73a3206f9b67"
+  }
+}

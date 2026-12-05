@@ -52,10 +52,13 @@ class SetupTests(unittest.TestCase):
     def test_home_only_loads_home_and_shared(self):
         self.run_setup("--profile", "home")
         settings = self.load(self.pi / "settings.json")
-        self.assertEqual(settings["defaultModel"], "gpt-5.6-sol")
-        self.assertEqual(settings["defaultProvider"], "openai-codex")
+        self.assertEqual(settings["defaultModel"], "claude-opus-5-5")
+        self.assertEqual(settings["defaultProvider"], "pi-claude-cli")
+        self.assertEqual(settings["modelThinkingLevels"], {"pi-claude-cli/claude-opus-5-5": "medium"})
+        self.assertEqual(settings["defaultThinkingLevel"], "high")
         self.assertEqual(settings["enabledModels"], [
-            "openai-codex/gpt-5.6-sol", "openai-codex/gpt-5.6-luna", "openai-codex/gpt-5.6-terra"
+            "pi-claude-cli/claude-opus-5-5", "openai-codex/gpt-5.6-sol",
+            "openai-codex/gpt-5.6-luna", "openai-codex/gpt-5.6-terra"
         ])
         self.assertEqual(settings["defaultTools"], ["+codemode"])
         self.assertNotIn("deviceId", settings)
@@ -82,6 +85,41 @@ class SetupTests(unittest.TestCase):
         self.assertFalse((self.pi / "settings.json").is_symlink())
         self.assertFalse((self.home / ".agents").is_symlink())
         self.assertFalse((self.pi / "extensions").is_symlink())
+
+    def test_claude_cli_is_home_only(self):
+        source = ROOT / "profiles/home/pi/extensions/pi-claude-cli"
+        manifest = self.load(source / "package.json")
+        self.assertEqual(manifest["pi"]["extensions"], [
+            "./node_modules/@saccolabs/pi-claude-cli/index.ts", "./update-notifier.ts"
+        ])
+        link = self.pi / "extensions/pi-claude-cli"
+        self.run_setup("--profile", "work")
+        self.assertFalse(link.exists() or link.is_symlink())
+        self.run_setup("--profile", "home")
+        self.assertTrue(link.is_symlink())
+        self.assertEqual(link.resolve(), source)
+        self.assertNotIn("pi-claude-cli", json.dumps(self.load(self.pi / "settings.json")["packages"]))
+        self.run_setup("--profile", "work")
+        self.assertFalse(link.exists() or link.is_symlink())
+
+    def test_home_roles_use_claude_and_keep_shared_prompts(self):
+        expected = {"scout": ("pi-claude-cli/claude-haiku-5-5", "low"),
+                    "researcher": ("pi-claude-cli/claude-haiku-5-5", "medium"),
+                    "worker": ("pi-claude-cli/claude-opus-5-5", "medium")}
+        self.run_setup("--profile", "home")
+        for name, (model, thinking) in expected.items():
+            home = (self.pi / "agents" / f"{name}.md").read_text()
+            self.assertIn(f"\nmodel: {model}\n", home)
+            self.assertIn(f"\nthinking: {thinking}\n", home)
+
+    def test_profile_roles_differ_from_shared_only_in_model_and_thinking(self):
+        def without_model(text):
+            return "".join(line for line in text.splitlines(True)
+                           if not line.startswith(("model:", "thinking:")))
+        for path in (ROOT / "profiles").glob("*/pi/agents/*.md"):
+            shared = ROOT / "pi/agents" / path.name
+            with self.subTest(role=str(path.relative_to(ROOT))):
+                self.assertEqual(without_model(path.read_text()), without_model(shared.read_text()))
 
     def test_work_defaults_and_existing_shell_are_preserved(self):
         self.put(self.home / ".zshrc", "# Work machine's own shell\n")
@@ -125,7 +163,7 @@ class SetupTests(unittest.TestCase):
         self.assertNotIn("yaak", self.load(self.pi / "mcp.json")["mcpServers"])
         self.assertNotIn("yaak", self.load(self.home / ".agents/mcp.json")["mcpServers"])
         self.assertNotIn("font-size = 15", (self.config / "ghostty/config").read_text())
-        self.assertIn("gpt-5.6-sol", (self.pi / "agents/worker.md").read_text())
+        self.assertIn("model: pi-claude-cli/claude-opus-5-5", (self.pi / "agents/worker.md").read_text())
         self.assertEqual((self.config / "dotfiles/profile").read_text().strip(), "home")
         self.assertIn("chrome-devtools", self.load(self.pi / "mcp.json")["mcpServers"])
 
@@ -292,8 +330,16 @@ class SetupTests(unittest.TestCase):
             with patch.object(setup.subprocess, "run") as run, patch.object(setup.shutil, "which", return_value="yes"):
                 installer.dependencies()
             npm_calls = [call.args[0] for call in run.call_args_list if call.args[0][0] == "npm"]
-            self.assertEqual(len(npm_calls), 1 if profile == "home" else 2)
+            self.assertEqual(len(npm_calls), 2)
             self.assertEqual(any("rt-browser" in str(call) for call in npm_calls), profile == "work")
+            claude_calls = [call for call in npm_calls
+                            if call[-1] == str(ROOT / "profiles/home/pi/extensions/pi-claude-cli")]
+            self.assertEqual(len(claude_calls), 1 if profile == "home" else 0)
+            if profile == "work":
+                continue
+            self.assertEqual(claude_calls[0][1], "ci")
+            self.assertIn("--legacy-peer-deps", claude_calls[0])
+            self.assertIn("--ignore-scripts", claude_calls[0])
 
     def test_json_merge_handles_object_replacing_scalar(self):
         self.assertEqual(setup.merge({"a": 1}, {"a": {"b": 2}}), {"a": {"b": 2}})

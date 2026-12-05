@@ -43,7 +43,8 @@ also requires a new shell to stop using home-only shell settings.
 Pi web-tools, role-agents, skill toggle, fuzzy file finder, and general Git
 instructions; general `/commit` prompts; shared skills including `dex` and `dex-plan`.
 
-**Home:** OpenAI Codex Pi model defaults, home roles, ordinary Chrome DevTools MCP,
+**Home:** Claude (via pi-claude-cli) and OpenAI Codex Pi model defaults, Claude-backed home
+roles (scout/researcher on Haiku 5.5, worker on Opus 5.5), ordinary Chrome DevTools MCP,
 Hibber/JSON QA OpenCode references, and the managed Zsh configuration.
 
 **Work:** the `rt-harn` Pi model defaults and role overrides, RealTime browser/worktree
@@ -57,10 +58,12 @@ Work Pi deliberately has **no static `chrome-devtools` entry in `mcp.json`**: `r
 registers the correct server for each worktree. Do not add a static entry to the work
 Pi config. OpenCode has its own independent Chrome MCP configuration.
 
-Home defaults use `openai-codex/gpt-5.6-sol` with Luna/Terra available for cycling.
-Work retains the `rt-harn` Copilot selections. These require the corresponding provider
-login; they are not a guarantee that every machine exposes those model IDs. Machine-specific
-model changes can be made with local overrides below.
+Home defaults to `pi-claude-cli/claude-opus-5-5` at medium thinking (Claude subscription
+through the home-only, symlinked `pi-claude-cli` extension, after `claude auth login`; see the
+[Claude provider guide](profiles/home/pi/extensions/pi-claude-cli/README.md)), with Codex
+`gpt-5.6-sol`/Luna/Terra available for cycling. Work retains the `rt-harn` Copilot selections. These defaults require the corresponding provider login; they
+are not a guarantee that every machine exposes those model IDs. Machine-specific model
+changes can be made with local overrides below.
 
 ## Layout and precedence
 
