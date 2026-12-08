@@ -8,27 +8,28 @@ import { Type } from "typebox";
 import { discoverRoleAgents, findRoleAgent } from "./agents.ts";
 import { type ActivityItem, type HeadlessRunState, runHeadlessRole } from "./headless-runner.ts";
 import { type HerdrRunResult, runHerdrRole } from "./herdr-runner.ts";
+import { type RexRunResult, runRexRole } from "./rex-runner.ts";
 
 const OUTPUT_CAP_BYTES = 50 * 1024;
 const COLLAPSED_ACTIVITY_COUNT = 8;
 
-type RoleAgentDetails = HeadlessRunState | HerdrRunResult | { surface: "error"; available: string[] };
+type RoleAgentDetails = HeadlessRunState | HerdrRunResult | RexRunResult | { surface: "error"; available: string[] };
 
 const RoleAgentParams = Type.Object({
 	role: Type.String({ description: "Role name from ~/.pi/agent/agents, such as scout, researcher, or worker." }),
 	task: Type.String({ description: "Focused task for the role agent." }),
 	surface: Type.Optional(
-		StringEnum(["headless", "herdr"] as const, {
-			description: "headless returns a streamed result inline. herdr opens or reuses a visible Pi pane in the current tab and must only be used when the user explicitly asks for Herdr or a visible agent. Herdr delegation never creates tabs, workspaces, or worktrees.",
+		StringEnum(["headless", "herdr", "rex"] as const, {
+			description: "headless returns a streamed result inline. herdr or rex opens or reuses a visible Pi pane in the current tab and must only be used when the user explicitly asks for Herdr, Rex, or a visible agent. Visible-pane delegation never creates tabs, workspaces, or worktrees.",
 			default: "headless",
 		}),
 	),
 	cwd: Type.Optional(Type.String({ description: "Working directory. Defaults to the parent Pi cwd." })),
-	wait: Type.Optional(Type.Boolean({ description: "For Herdr, wait for the agent to settle and return recent pane output. Default true." })),
-	reuse: Type.Optional(Type.Boolean({ description: "For Herdr, reuse the named role pane in the current tab when possible. Default true." })),
-	keepOpen: Type.Optional(Type.Boolean({ description: "For Herdr, keep a successfully completed pane open. Default false. Set true only when the user explicitly asks for the pane to remain open for inspection or follow-ups." })),
-	direction: Type.Optional(StringEnum(["right", "down"] as const, { description: "Herdr pane split direction in the current tab. Default right." })),
-	timeoutMs: Type.Optional(Type.Integer({ minimum: 1000, maximum: 3_600_000, description: "Herdr wait deadline in milliseconds." })),
+	wait: Type.Optional(Type.Boolean({ description: "For Herdr/Rex, wait for the agent to settle/finish and return recent pane output. Default true." })),
+	reuse: Type.Optional(Type.Boolean({ description: "For Herdr/Rex, reuse the named role pane in the current tab when possible. Default true." })),
+	keepOpen: Type.Optional(Type.Boolean({ description: "For Herdr/Rex, keep a successfully completed pane open. Default false. Set true only when the user explicitly asks for the pane to remain open for inspection or follow-ups." })),
+	direction: Type.Optional(StringEnum(["right", "down"] as const, { description: "Herdr/Rex pane split direction in the current tab. Default right." })),
+	timeoutMs: Type.Optional(Type.Integer({ minimum: 1000, maximum: 3_600_000, description: "Herdr/Rex wait deadline in milliseconds." })),
 });
 
 function formatTokens(value: number): string {
@@ -120,12 +121,12 @@ export default function roleAgentsExtension(pi: ExtensionAPI) {
 			"Run one focused role defined in ~/.pi/agent/agents.",
 			"Use headless for short independent scout/research tasks whose final answer is enough.",
 			"Do not delegate routine work that the parent can perform directly.",
-			"Use the herdr surface only when the user explicitly asks for Herdr, a visible pane, or a persistent agent.",
-			"A Herdr request always means a pane in the current tab: never create a new tab, workspace, or worktree for role delegation.",
-			"Close newly created Herdr panes after successful completion by default; keep them open only when the user explicitly requests persistence, inspection, or follow-up access.",
+			"Use the herdr or rex surface only when the user explicitly asks for Herdr, Rex, a visible pane, or a persistent agent (use rex inside Rex, herdr inside Herdr).",
+			"A Herdr or Rex request always means a pane in the current tab: never create a new tab, workspace, or worktree for role delegation.",
+			"Close newly created Herdr/Rex panes after successful completion by default; keep them open only when the user explicitly requests persistence, inspection, or follow-up access.",
 			"Parallelism comes from issuing independent role_agent calls in the same turn; roles cannot spawn other roles.",
 		].join(" "),
-		promptSnippet: "Run a focused Markdown-defined role headlessly or in an explicitly requested Herdr pane",
+		promptSnippet: "Run a focused Markdown-defined role headlessly or in an explicitly requested Herdr/Rex pane",
 		parameters: RoleAgentParams,
 
 		async execute(_toolCallId, params, signal, onUpdate, ctx) {
@@ -140,9 +141,11 @@ export default function roleAgentsExtension(pi: ExtensionAPI) {
 			}
 
 			const cwd = path.resolve(ctx.cwd, params.cwd ?? ".");
-			if ((params.surface ?? "headless") === "herdr") {
+			const surface = params.surface ?? "headless";
+			if (surface === "herdr" || surface === "rex") {
 				try {
-					const result = await runHerdrRole({
+					const runner = surface === "rex" ? runRexRole : runHerdrRole;
+					const result = await runner({
 						agent,
 						task: params.task,
 						cwd,
@@ -195,9 +198,10 @@ export default function roleAgentsExtension(pi: ExtensionAPI) {
 		renderResult(result, { expanded }, theme) {
 			const details = result.details as RoleAgentDetails | undefined;
 			if (details?.surface === "headless") return renderHeadless(details, expanded, theme);
-			if (details?.surface === "herdr") {
+			if (details?.surface === "herdr" || details?.surface === "rex") {
 				const icon = theme.fg("success", "✓");
-				let text = `${icon} ${theme.fg("toolTitle", theme.bold(details.role))} ${theme.fg("muted", "in Herdr")}\n${theme.fg("accent", details.agentName)} ${theme.fg("dim", `· ${details.paneId}${details.reused ? " · reused" : " · new"}${details.closed ? " · closed" : " · open"}`)}`;
+				const label = details.surface === "rex" ? "in Rex" : "in Herdr";
+				let text = `${icon} ${theme.fg("toolTitle", theme.bold(details.role))} ${theme.fg("muted", label)}\n${theme.fg("accent", details.agentName)} ${theme.fg("dim", `· ${details.paneId}${details.reused ? " · reused" : " · new"}${details.closed ? " · closed" : " · open"}`)}`;
 				if (expanded && details.output) text += `\n\n${details.output}`;
 				else if (details.output) text += `\n${theme.fg("muted", "Ctrl+O to view recent pane output")}`;
 				return new Text(text, 0, 0);

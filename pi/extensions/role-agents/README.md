@@ -1,9 +1,10 @@
 # role-agents
 
-Thin role-based delegation for Pi with two execution surfaces:
+Thin role-based delegation for Pi with three execution surfaces:
 
 - `headless` — a disposable isolated Pi process whose activity and final output stream inline.
 - `herdr` — a visible Pi session in a pane in the current Herdr tab, optionally reused.
+- `rex` — a visible Pi session in a split pane in the current Rex tab (`REX_BLOCK` required).
 
 Roles are Markdown files under `~/.pi/agent/agents/`. `setup.sh` links shared roles from `pi/agents/`, with selected-profile and machine-local roles taking precedence. Frontmatter supports:
 
@@ -47,7 +48,7 @@ Ask naturally:
 Use the scout role agent to map the authentication flow.
 Use the researcher role agent to compare the latest Pi subagent options.
 Open the researcher role agent in Herdr and keep the pane available for follow-ups.
-Open a worker role in a Herdr pane for this implementation.
+Open a worker role in a Rex pane for this implementation.
 ```
 
 Model-facing tool examples:
@@ -76,14 +77,14 @@ Model-facing tool examples:
 - One tool call runs one role. Independent calls in one assistant turn run in parallel through Pi's normal parallel tool execution.
 - Roles do not receive `role_agent` unless it is explicitly listed in their `tools`, so the bundled roles cannot recurse.
 - Headless runs use no Pi session and write no project artifacts.
-- Herdr requires `HERDR_ENV=1`. It opens a real interactive Pi session that remains visible while it works.
-- Herdr delegation is pane-only: it splits the caller's pane in the current tab and never creates a tab, workspace, or worktree.
+- Herdr requires `HERDR_ENV=1`. Rex requires `REX_BLOCK` (running inside a Rex terminal pane).
+- Visible-pane delegation (`herdr` / `rex`) is pane-only: it splits the caller's pane in the current tab and never creates a tab, workspace, or worktree.
 - New splits retain 80% of the available area for the caller, keeping the pane where the request originated larger than its delegated panes.
-- Reuse is also scoped to the current tab, so an agent in another tab will not be selected.
-- Herdr calls wait by default. After capturing output, a successfully completed newly created split pane closes automatically.
-- Failed or blocked panes, reused panes, and calls with `wait: false` remain open for inspection.
+- Reuse is also scoped to the current tab, so an agent in another tab will not be selected. For Rex, waiting runs use `pi -p --no-session` so `rex wait` gets a clean process-exit signal; non-waiting runs launch interactive `pi` and can reuse an existing matching pane in the current tab.
+- Herdr/Rex calls wait by default. After capturing output, a successfully completed newly created split pane closes automatically.
+- Failed, timed-out, or blocked panes, reused panes, and calls with `wait: false` remain open for inspection.
 - Successful newly created panes close by default; set `keepOpen: true` only when the user explicitly requests persistence, inspection, or follow-up access.
-- Herdr system-prompt snapshots are content-addressed under the OS temporary directory; they contain only the role prompt.
+- System-prompt snapshots are content-addressed under the OS temporary directory; they contain only the role prompt.
 
 ## Bundled roles
 
