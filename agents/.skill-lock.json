@@ -149,18 +149,18 @@
   },
   "lastSelectedAgents": [
     "amp",
+    "antigravity",
+    "antigravity-cli",
     "cline",
     "codex",
     "cursor",
-    "droid",
-    "fx",
+    "deepagents",
     "gemini-cli",
     "github-copilot",
-    "kilo",
     "kimi-code-cli",
     "opencode",
-    "pi",
     "warp",
-    "zed"
+    "zed",
+    "claude-code"
   ]
 }
