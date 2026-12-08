@@ -126,6 +126,8 @@ class SetupTests(unittest.TestCase):
         self.run_setup("--profile", "work")
         self.assertEqual((self.home / ".zshrc").read_text(), "# Work machine's own shell\n")
         self.assertEqual(self.load(self.pi / "settings.json")["defaultModel"], "claude-opus-5.5")
+        self.assertEqual(self.load(self.pi / "settings.json")["defaultThinkingLevel"], "medium")
+        self.assertIn("github-copilot/gemini-4-neon", self.load(self.pi / "settings.json")["enabledModels"])
         self.assertTrue((self.pi / "extensions/rt-browser").is_symlink())
         self.assertTrue((self.pi / "extensions/rtw").is_symlink())
         self.assertTrue((self.pi / "extensions/db-guard.ts").is_symlink())

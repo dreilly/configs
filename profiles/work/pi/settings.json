@@ -1,7 +1,9 @@
 {
   "defaultModel": "claude-opus-5.5",
+  "defaultThinkingLevel": "medium",
   "enabledModels": [
     "github-copilot/gpt-6.1-sol",
-    "github-copilot/claude-opus-5.5"
+    "github-copilot/claude-opus-5.5",
+    "github-copilot/gemini-4-neon"
   ]
 }
