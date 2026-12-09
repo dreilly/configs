@@ -144,6 +144,7 @@ class Installer:
             self.link(ROOT / "tmux" / name, self.home / ".tmux" / name)
         self.link(ROOT / "tmux/tmux.conf", self.home / ".tmux.conf")
         self.tree("herdr", self.config / "herdr")
+        self.tree("rex", self.config / "rex")
         self.generated(self.config / "ghostty/config", self.combined_text("ghostty/config"))
 
         opencode = self.layered_json("opencode/opencode.json")

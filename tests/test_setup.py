@@ -85,6 +85,8 @@ class SetupTests(unittest.TestCase):
         self.assertFalse((self.pi / "settings.json").is_symlink())
         self.assertFalse((self.home / ".agents").is_symlink())
         self.assertFalse((self.pi / "extensions").is_symlink())
+        self.assertTrue((self.config / "rex/init.lua").is_symlink())
+        self.assertEqual((self.config / "rex/init.lua").resolve(), ROOT / "rex/init.lua")
 
     def test_claude_cli_is_home_only(self):
         source = ROOT / "profiles/home/pi/extensions/pi-claude-cli"

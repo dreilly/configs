@@ -39,7 +39,7 @@ also requires a new shell to stop using home-only shell settings.
 
 ## What loads
 
-**Shared:** Neovim, tmux, WezTerm, i3/i3status, Herdr, base Ghostty and OpenCode config;
+**Shared:** Neovim, tmux, WezTerm, i3/i3status, Herdr, Rex, base Ghostty and OpenCode config;
 Pi web-tools, role-agents, skill toggle, fuzzy file finder, and general Git
 instructions; general `/commit` prompts; shared skills including `dex` and `dex-plan`.
 
@@ -95,7 +95,7 @@ imports and sibling imports retain their normal layout.
 **Text:** Ghostty config, Pi `AGENTS.md`, and the managed `.zshrc` concatenate shared,
 profile, and local text in that order. Pi's RealTime database instructions are therefore
 absent at home. OpenCode's `AGENTS.md` and `tui.json` use the highest-priority file.
-Ordinary app directories (Neovim, WezTerm, i3/i3status, Herdr) overlay per file.
+Ordinary app directories (Neovim, WezTerm, i3/i3status, Herdr, Rex) overlay per file.
 
 Run `./setup.sh` after changing layered JSON/text or adding/removing resources. Existing
 symlinked resource edits are visible immediately, subject to each application's reload
